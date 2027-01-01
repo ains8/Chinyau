@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Chinyau? Nepali charades</title>
+<meta name="claude:search" content="A Nepali party guessing game like charades. Pick a deck of famous Nepali people or everyday Nepali life, hold the phone on your forehead and guess from friends' clues. Solo or two teams, with sounds and a results recap.">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;--bg:#0f1b4c;--ink:#fff;--red:#dc143c;--gold:#ffc83d;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 17px 'Baloo 2',system-ui,sans-serif;text-align:center;user-select:none}
+main{max-width:640px;margin:auto;padding:14px;min-height:100%}
+h1{font-size:3.4rem;line-height:1.1;margin:10px 0 0;color:var(--gold);text-shadow:0 5px 0 var(--red)}
+h2{font-size:2rem;margin:8px}
+button,textarea{font:inherit;border:0;border-radius:18px;padding:12px}
+button{cursor:pointer;color:#fff;background:#ffffff22;font-weight:800;box-shadow:0 5px 0 #0006}
+button:active{transform:translateY(4px);box-shadow:0 1px 0 #0006}
+.on{background:var(--gold);color:#222}
+.row{display:flex;gap:8px;margin:12px 0}.row>*{flex:1}
+#decks{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.deck{min-height:130px;font-size:1.2rem;line-height:1.2}
+.deck b{display:block;font-size:3rem;line-height:1.3}
+.deck small{display:block;opacity:.85}
+textarea{width:100%;background:#fff;color:#111}
+.big{width:100%;background:var(--red);font-size:1.5rem;margin-top:10px}
+#play{position:fixed;inset:0;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg);transition:background .15s}
+#play.good{background:#138a43}#play.bad{background:#c2570c}
+#word{flex:1;display:flex;align-items:center;justify-content:center;font-size:clamp(2.6rem,11vmin,6rem);font-weight:800;line-height:1.2}
+#hud{display:flex;justify-content:space-between;font-size:1.4rem}
+#play .row button{padding:24px}
+li{list-style:none;padding:8px;border-radius:12px;background:#ffffff18;margin:5px 0}
+ul{padding:0}
+@media(orientation:portrait){#play{inset:0 auto auto 100vw;width:100vh;width:100dvh;height:100vw;height:100dvw;transform-origin:0 0;transform:rotate(90deg);padding:16px 48px}}
+[hidden]{display:none!important}
+</style></head><body><main>
+<section id="home">
+<h1>Chinyau?</h1><p>Nepali party guessing game 🇳🇵</p>
+<div class="row" id="secs"></div>
+<div class="row" id="mode"></div>
+<div id="decks"></div>
+<h2>Your own deck</h2>
+<textarea id="own" rows="3" aria-label="Your own cards" placeholder="Friends, teachers, inside jokes (one per line)"></textarea>
+<button class="big" id="mine">Play my deck</button>
+<div class="row"><button id="sound"></button><button id="tilt">Tilt: off</button></div>
+<p id="note">Hold the phone on your forehead. Friends give clues without saying the name. Tap Correct or Pass, or tilt: screen down for correct, screen up to pass, then back upright.</p>
+</section>
+<section id="ready" hidden><h2 id="who"></h2><p>Put the phone on your forehead, screen facing your friends.</p><button class="big" id="go">Start round</button><button class="big on" data-home>Back</button></section>
+<section id="play" hidden><div id="hud"><span id="time"></span><button id="quit">Quit</button><span id="score"></span></div><div id="word" aria-live="polite"></div><div class="row" id="ctl"><button id="no" style="background:#c2570c">Pass</button><button id="yes" style="background:#138a43">Correct</button></div></section>
+<section id="end" hidden><h2 id="result"></h2><p id="teams"></p><ul id="list"></ul><button class="big" id="again"></button><button class="big on" data-home>All decks</button></section>
+</main>
+<script>
+const D=[
+["🎤","Netas","KP Sharma Oli|Prachanda|Sher Bahadur Deuba|Balen Shah|Rabi Lamichhane|Gagan Thapa|Harka Sampang|Baburam Bhattarai|Bidya Devi Bhandari|Madhav Kumar Nepal|Bishweshwar Prasad Koirala|Man Mohan Adhikari|Sumana Shrestha|Sunil Sharma|Girija Prasad Koirala|Krishna Prasad Bhattarai|Madan Bhandari|Ganesh Man Singh|Ram Baran Yadav|Sushila Karki|Kamal Thapa|Upendra Yadav|CK Raut|Rajendra Lingden|Swarnim Wagle"],
+["🎬","Film stars","Rajesh Hamal|Bhuwan KC|Dayahang Rai|Bipin Karki|Saugat Malla|Anmol KC|Priyanka Karki|Swastima Khadka|Karishma Manandhar|Nikhil Upreti|Rekha Thapa|Manisha Koirala|Pradeep Khadka|Keki Adhikari|Niruta Singh|Dilip Rayamajhi|Shree Krishna Shrestha|Aryan Sigdel|Paul Shah|Namrata Shrestha|Reecha Sharma|Barsha Raut|Sunil Thapa|Najir Husen"],
+["😂","Comedy","Hari Bansha Acharya|Madan Krishna Shrestha|Sitaram Kattel (Dhurmus)|Kunjana Ghimire (Suntali)|Deepak Raj Giri|Deepa Shri Niraula|Kedar Ghimire (Magne Budha)|Manoj Gajurel|Jitu Nepal|Sandip Chhetri|Kiran KC|Shivahari Poudel|Wilson Bikram Rai (Takme Buda)|Arjun Ghimire (Pade)|Sagar Lamsal (Bale)"],
+["🎵","Music","Narayan Gopal|1974 AD|Nepathya|Sajjan Raj Vaidya|Bartika Eam Rai|Aruna Lama|Tara Devi|Phatteman Rajbhandari|Sugam Pokharel|Albatross|Anju Panta|Yama Buddha|Bipul Chettri|The Axe Band|Cobweb|Raju Lama|Deep Shrestha|Arun Thapa|Komal Oli|Indira Joshi|Sushant KC|Neetesh Jung Kunwar"],
+["🏏","Sports","Paras Khadka|Dipendra Singh Airee|Kushal Bhurtel|Rohit Paudel|Sompal Kami|Karan KC|Kiran Chemjong|Anjan Bista|Sabitra Bhandari|Gaurika Singh|Aasif Sheikh|Lalit Rajbanshi|Gyanendra Malla|Indu Barma|Mira Rai|Deepak Bista|Santoshi Shrestha|Bimal Gharti Magar"],
+["🏔️","Legends","Laxmi Prasad Devkota|Bhanubhakta Acharya|Araniko|Pasang Lhamu Sherpa|Tenzing Norgay|Nirmal Purja|Mahabir Pun|Sanduk Ruit|Anuradha Koirala|Prithvi Narayan Shah|Bhimsen Thapa|Amar Singh Thapa|Bhakti Thapa|Balkrishna Sama|Lekhnath Paudyal|Parijat|Yogmaya Neupane|Kami Rita Sherpa|Ang Rita Sherpa"],
+["🥟","Nepali life","Eating momo|Packed micro bus|Playing madal|Dashain tika|Linge ping|Load shedding|Kathmandu traffic|Haggling at Asan|Deusi bhailo|Eating pani puri|Aama scolding you|Visa office queue|Planting rice|Carrying a doko|Dancing at a wedding|Holi water balloon|Milking a buffalo|Making sel roti|Flying a kite in Dashain|Playing carrom|Playing dandi biyo|Dancing to a Teej song|Eating dal bhat with hands|Filling water at the dhara|Hanging on a bus door|Bargaining with a taxi driver|Chasing a goat|Getting a marriage question from relatives|Taking a selfie at Pashupati|Trekking with a heavy bag|Playing cards in Tihar"]
+];
+const $=i=>document.getElementById(i);
+const get=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}};
+const put=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+let secs=60,two=false,turn=0,total=[0,0],deck,cards,log,left,timer,count,busy=true,sound=get('snd','1')=='1',tilt=true,armed=false,seen=false,ac,lock;
+function view(id){for(const s of ['home','ready','play','end'])$(s).hidden=s!=id;scrollTo(0,0)}
+function choices(el,opts,cur,set){el.textContent='';for(const[l,v]of opts){const b=document.createElement('button');b.textContent=l;if(v===cur())b.className='on';b.onclick=()=>{set(v);choices(el,opts,cur,set)};el.append(b)}}
+choices($('secs'),[['30s',30],['60s',60],['90s',90]],()=>secs,v=>secs=v);
+choices($('mode'),[['Solo round',false],['Two teams',true]],()=>two,v=>two=v);
+D.forEach(([e,n,s],i)=>{const b=document.createElement('button');b.className='deck';b.style.background=['#dc143c','#7b2cbf','#0077b6','#c2570c','#138a43','#3a4fb0','#a4133c'][i];b.innerHTML=`<b>${e}</b>${n}<small>${s.split('|').length} cards</small>`;b.onclick=()=>pick(s.split('|'));$('decks').append(b)});
+function pick(l){deck=l;turn=0;total=[0,0];ready()}
+function ready(){$('who').textContent=two?`Team ${turn%2+1}, you’re up`:'Get ready';view('ready')}
+function beep(f,d=.15){if(!sound)return;try{ac=ac||new(window.AudioContext||webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function stop(){clearInterval(timer);clearInterval(count);busy=true;try{lock&&lock.release()}catch(e){}}
+$('go').onclick=()=>{
+ if(tilt)enableTilt();armed=false;
+ stop();cards=[...deck];for(let i=cards.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cards[i],cards[j]]=[cards[j],cards[i]]}
+ log=[];left=secs;view('play');$('ctl').hidden=true;$('play').className='';$('time').textContent='';$('score').textContent='';
+ navigator.wakeLock?.request('screen').then(l=>lock=l).catch(()=>{});
+ let n=3;$('word').textContent=n;beep(500);
+ count=setInterval(()=>{if(--n){$('word').textContent=n;beep(500)}else{clearInterval(count);$('ctl').hidden=false;next();beep(900,.3);
+  timer=setInterval(()=>{left--;hud();if(left<=5&&left>0)beep(700,.08);if(left<=0)finish()},1000)}},1000);
+};
+const points=()=>log.filter(x=>x[1]).length;
+function hud(){$('time').textContent=`⏱ ${left}`;$('score').textContent=`⭐ ${points()}`}
+function next(){if(!cards.length)return finish();$('word').textContent=cards.pop();$('play').className='';busy=false;hud()}
+function answer(ok){if(busy)return;busy=true;log.push([$('word').textContent,ok]);$('play').className=ok?'good':'bad';$('word').textContent=ok?'Correct!':'Pass';beep(ok?880:220,.25);navigator.vibrate?.(ok?60:[40,40,40]);hud();const id=timer;setTimeout(()=>{if(id===timer&&!$('play').hidden&&left>0)next()},600)}
+function finish(){
+ stop();beep(300,.6);const p=points();total[turn%2]+=p;
+ const best=Math.max(p,+get('best',0));put('best',best);
+ $('result').textContent=`${p} correct`;
+ $('teams').textContent=two?`Team 1: ${total[0]}   Team 2: ${total[1]}`:`Best round: ${best}`;
+ $('list').textContent='';for(const[w,ok]of log){const li=document.createElement('li');li.textContent=(ok?'✅ ':'⏭️ ')+w;$('list').append(li)}
+ $('again').textContent=two?`Pass to Team ${(turn+1)%2+1}`:'Play again';view('end');
+}
+$('yes').onclick=()=>answer(true);$('no').onclick=()=>answer(false);
+$('again').onclick=()=>{turn++;ready()};
+$('quit').onclick=()=>{stop();view('home')};
+document.querySelectorAll('[data-home]').forEach(b=>b.onclick=()=>view('home'));
+$('mine').onclick=()=>{const l=$('own').value.split('\n').map(s=>s.trim()).filter(Boolean);l.length?pick(l):$('own').focus()};
+$('own').value=get('own','');$('own').oninput=()=>put('own',$('own').value);
+const label=()=>$('sound').textContent=sound?'Sound: on':'Sound: off';label();
+$('sound').onclick=()=>{sound=!sound;put('snd',sound?'1':'0');label()};
+function motion(e){if(e.beta==null||e.gamma==null)return;seen=true;if($('play').hidden||busy)return;
+ const r=Math.PI/180,z=Math.cos(e.beta*r)*Math.cos(e.gamma*r);
+ if(Math.abs(z)<.35){armed=true;return}
+ if(armed&&Math.abs(z)>.7){armed=false;answer(z<0)}}
+async function enableTilt(){try{if(window.DeviceOrientationEvent?.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')throw 0;addEventListener('deviceorientation',motion);setTimeout(()=>{if(!seen)noTilt()},1500)}catch(e){noTilt()}}
+function noTilt(){$('tilt').textContent='Tilt: not detected';$('note').textContent='Tilt isn’t working here. Use the Correct and Pass buttons.'}
+$('tilt').textContent='Tilt: on';
+$('tilt').onclick=()=>{tilt=!tilt;if(tilt)enableTilt();else removeEventListener('deviceorientation',motion);$('tilt').textContent=tilt?'Tilt: on':'Tilt: off'};
+</script></body></html>
